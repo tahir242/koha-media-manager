@@ -19,6 +19,10 @@ for %%I in ("%out%") do (
 set "base=Koha/Plugin/Com/Library"
 rem Strict allowlist: exactly these files, nothing else from the plugin directory.
 set "files=MediaManager.pm MediaManager/Controller.pm MediaManager/Health.pm MediaManager/Security.pm MediaManager/Store.pm MediaManager/breadcrumbs.inc MediaManager/configure.tt MediaManager/continue.tt MediaManager/error.tt MediaManager/layout.inc MediaManager/openapi.json MediaManager/tool.tt"
+rem Documentation from the repository root, shipped in the plugin folder (the Koha plugin store
+rem looks for it in the package).
+set "docs=README.md CHANGELOG.md LICENSE"
+set "packed=%files% MediaManager/README.md MediaManager/CHANGELOG.md MediaManager/LICENSE"
 set "plugin=%root%\Koha\Plugin\Com\Library"
 
 rem Windows' own tools by full path: another tar.exe on PATH (e.g. Git's GNU tar) cannot write zip files.
@@ -55,6 +59,16 @@ for %%E in (%files%) do (
     set /a count+=1
 )
 
+for %%E in (%docs%) do (
+    set "src=%root%\%%E"
+    if not exist "!src!" (echo Missing required file: %%E & goto :end)
+    for %%S in ("!src!") do if %%~zS==0 (echo Empty required file: %%E & goto :end)
+    copy /b "!src!" "%stage%\Koha\Plugin\Com\Library\MediaManager\%%E" >nul || goto :end
+    pushd "%stage%\Koha\Plugin\Com\Library\MediaManager" && copy /b "%%E"+,, >nul & popd
+    set "list=!list! %base%/MediaManager/%%E"
+    set /a count+=1
+)
+
 pushd "%stage%" || goto :end
 "%tar%" --format zip -c -f "%tmpzip%" %list%
 set "tarstatus=%errorlevel%"
@@ -65,7 +79,7 @@ rem Verify the layout (exactly the allowlisted entries) and every entry's checks
 set "entries=0"
 for /f "delims=" %%N in ('""%tar%" -t -f "%tmpzip%""') do (
     set "known="
-    for %%E in (%files%) do if "%%N"=="%base%/%%E" set "known=1"
+    for %%E in (%packed%) do if "%%N"=="%base%/%%E" set "known=1"
     if not defined known (echo Invalid archive entry: %%N & goto :end)
     set /a entries+=1
 )

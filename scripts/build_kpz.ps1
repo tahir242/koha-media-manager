@@ -13,19 +13,25 @@ $relativeFiles = @('MediaManager.pm') + @(Get-ChildItem -LiteralPath (Join-Path 
 $expected = @('MediaManager.pm','MediaManager/layout.inc','MediaManager/breadcrumbs.inc','MediaManager/continue.tt','MediaManager/configure.tt','MediaManager/tool.tt','MediaManager/error.tt',
     'MediaManager/Security.pm','MediaManager/Store.pm','MediaManager/Health.pm','MediaManager/Controller.pm','MediaManager/openapi.json')
 if (@(Compare-Object ($relativeFiles | Sort-Object) ($expected | Sort-Object)).Count) { throw 'Unexpected or missing plugin files.' }
+# Documentation from the repository root, shipped in the plugin folder (the Koha plugin store
+# looks for it in the package).
+$docs = @('README.md','CHANGELOG.md','LICENSE')
+$sources = [ordered]@{}
+foreach ($relative in ($expected | Sort-Object)) { $sources[$relative] = Join-Path $pluginRoot $relative }
+foreach ($doc in $docs) { $sources['MediaManager/' + $doc] = Join-Path $projectRoot $doc }
 $outPath = Join-Path $projectRoot $OutputName
 $buildTime = [DateTimeOffset]::Now
 $tempPath = Join-Path $projectRoot ([IO.Path]::GetRandomFileName() + '.zip')
 try {
     $archive = [IO.Compression.ZipFile]::Open($tempPath, [IO.Compression.ZipArchiveMode]::Create)
     try {
-        foreach ($relative in ($expected | Sort-Object)) {
+        foreach ($relative in $sources.Keys) {
             $entry = $archive.CreateEntry('Koha/Plugin/Com/Library/' + $relative, [IO.Compression.CompressionLevel]::Optimal)
             # Build time, NOT a fixed date: Koha keeps the extracted file times, and Koha's
             # Template Toolkit cache only recompiles a template whose file is newer than its
             # cached copy. A fixed old date makes Koha keep serving stale templates.
             $entry.LastWriteTime = $buildTime
-            $inputStream = [IO.File]::OpenRead((Join-Path $pluginRoot $relative))
+            $inputStream = [IO.File]::OpenRead($sources[$relative])
             $outputStream = $entry.Open()
             try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose(); $inputStream.Dispose() }
         }
@@ -33,7 +39,7 @@ try {
     $check = [IO.Compression.ZipFile]::OpenRead($tempPath)
     try {
         $names = @($check.Entries | ForEach-Object { $_.FullName })
-        $expectedNames = @($expected | ForEach-Object { 'Koha/Plugin/Com/Library/' + $_ })
+        $expectedNames = @($sources.Keys | ForEach-Object { 'Koha/Plugin/Com/Library/' + $_ })
         if (@(Compare-Object ($names | Sort-Object) ($expectedNames | Sort-Object)).Count) { throw 'Invalid archive layout.' }
         foreach ($entry in $check.Entries) {
             if ($entry.Length -eq 0 -or $entry.FullName.Contains('\')) { throw 'Invalid archive entry.' }

@@ -9,7 +9,7 @@
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**Version 1.2.2** · Koha 26.05 (minimum 22.11.00) · Author: Tahir Ali Channa
+**Version 1.2.3** · Koha 26.05 (minimum 22.11.00) · Author: Tahir Ali Channa
 
 ---
 
@@ -69,7 +69,7 @@ More screenshots of the MAM itself are in the [koha-mam README](https://github.c
 ## Quick start
 
 1. **Get the plugin**, either way:
-   - **Download** `koha-media-manager-v1.2.2.kpz` from
+   - **Download** `koha-media-manager-v1.2.3.kpz` from
      [Releases](https://github.com/tahir242/koha-media-manager/releases), or
    - from the **[Koha Plugin Store](https://plugins.koha-community.org/plugins/koha-media-manager)**: point your
      Koha's plugin store at `https://plugins.koha-community.org/` and search for `koha-media-manager`.
@@ -84,7 +84,8 @@ Full instructions: **[User Manual](docs/USER_MANUAL.md)**.
 
 ## Requirements
 
-- Koha 26.05 (minimum 22.11.00) with plugins enabled
+- Koha 26.05 (minimum 22.11.00) with plugins enabled. The plugin declares Koha 26.11 as its tested maximum;
+  newer Koha versions show a "use at your own risk" note in the plugin list, but it still installs.
 - HTTPS on the staff interface (a test-only *Allow HTTP* switch exists for isolated test networks)
 - The [MAM application](https://github.com/tahir242/koha-mam), reachable by staff browsers and able to reach Koha's REST API
 

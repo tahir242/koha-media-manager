@@ -1,6 +1,6 @@
 # Media Asset Management (MAM) for Koha — Developer Guide
 
-**Version 1.2.2** · Plugin class `Koha::Plugin::Com::Library::MediaManager` · Author: Tahir Ali Channa
+**Version 1.2.3** · Plugin class `Koha::Plugin::Com::Library::MediaManager` · Author: Tahir Ali Channa
 
 This guide is for **developers, integrators and system administrators**: architecture, the sign-in
 protocol, the security model, Koha API integration, compatibility, building, testing and releasing.
@@ -454,9 +454,14 @@ Two forked connections race to consume one code; exactly one succeeds. It skips 
 3. Commit, then tag and push:
 
    ```bash
-   git tag -a v1.0.1 -m "v1.0.1"
+   git tag -s v1.0.1 -m "v1.0.1"
    git push origin main --follow-tags
    ```
+
+   Sign release tags (`-s`) with a GPG key registered on the maintainer's GitHub account: the Koha plugin
+   store shows whether the tag is signed. Before a release, check `minimum_version` (a Koha release tag such
+   as `22.11.00`; the store compiles the plugin against it) and raise `maximum_version` once a newer Koha
+   series is tested.
 
 A plain or `-beta` tag (`v1.1.0`, `v1.1.0-beta`) becomes the **Latest** release, which the repository page
 shows with its download; `-alpha`, `-rc` and `-dev` tags (`v1.2.0-rc.1`) are published as **pre-releases**.

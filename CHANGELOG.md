@@ -9,6 +9,18 @@ Companion application: [koha-mam](https://github.com/tahir242/koha-mam).
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-11
+
+Packaging and metadata for the Koha plugin store; no change in behaviour for libraries.
+
+### Changed
+
+- The `.kpz` now contains `README.md`, `CHANGELOG.md` and `LICENSE` in the plugin folder, so the documentation
+  travels with the plugin (the Koha plugin store looks for it there). All four package builders do this.
+- `maximum_version` is declared (`26.11.00`). Koha only warns about it, in the plugin list on newer Koha; it
+  never blocks installation.
+- Release tags are GPG-signed.
+
 ## [1.2.2] - 2026-12-11
 
 Fixes for the Koha plugin store's checks; no change in behaviour for libraries.

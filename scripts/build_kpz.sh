@@ -19,6 +19,9 @@ base=Koha/Plugin/Com/Library
 files="MediaManager.pm MediaManager/Controller.pm MediaManager/Health.pm MediaManager/Security.pm MediaManager/Store.pm
 MediaManager/breadcrumbs.inc MediaManager/configure.tt MediaManager/continue.tt MediaManager/error.tt MediaManager/layout.inc
 MediaManager/openapi.json MediaManager/tool.tt"
+# Documentation from the repository root, shipped in the plugin folder (the Koha plugin store
+# looks for it in the package): README.md, CHANGELOG.md and the license.
+docs="README.md CHANGELOG.md LICENSE"
 
 fail() { echo "$*" >&2; echo "Build failed." >&2; exit 1; }
 
@@ -54,6 +57,12 @@ for name in $files; do
     touch "$work/tree/$base/$name"
     paths="$paths $base/$name"
 done
+for doc in $docs; do
+    [ -s "$root/$doc" ] || fail "Missing or empty required file: $doc"
+    cp "$root/$doc" "$work/tree/$base/MediaManager/$doc"
+    touch "$work/tree/$base/MediaManager/$doc"
+    paths="$paths $base/MediaManager/$doc"
+done
 
 # $paths holds space-free relative names; word splitting is intended.
 case $writer in
@@ -71,7 +80,7 @@ else
     listing=$("$reader" -tf "$work/build.zip") || fail "Archive verification failed."
     "$reader" -xOf "$work/build.zip" >/dev/null || fail "Archive verification failed."
 fi
-expected=$(for name in $files; do echo "$base/$name"; done | LC_ALL=C sort)
+expected=$( (for name in $files; do echo "$base/$name"; done; for doc in $docs; do echo "$base/MediaManager/$doc"; done) | LC_ALL=C sort)
 [ "$(echo "$listing" | LC_ALL=C sort)" = "$expected" ] || fail "Invalid archive layout."
 
 mv -f "$work/build.zip" "$root/$out"

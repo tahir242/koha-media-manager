@@ -18,7 +18,7 @@ for %%I in ("%out%") do (
 
 set "base=Koha/Plugin/Com/Library"
 rem Strict allowlist: exactly these files, nothing else from the plugin directory.
-set "files=MediaManager.pm MediaManager/Controller.pm MediaManager/Health.pm MediaManager/Security.pm MediaManager/Store.pm MediaManager/breadcrumbs.tt MediaManager/configure.tt MediaManager/continue.tt MediaManager/error.tt MediaManager/layout.tt MediaManager/openapi.json MediaManager/tool.tt"
+set "files=MediaManager.pm MediaManager/Controller.pm MediaManager/Health.pm MediaManager/Security.pm MediaManager/Store.pm MediaManager/breadcrumbs.inc MediaManager/configure.tt MediaManager/continue.tt MediaManager/error.tt MediaManager/layout.inc MediaManager/openapi.json MediaManager/tool.tt"
 set "plugin=%root%\Koha\Plugin\Com\Library"
 
 rem Windows' own tools by full path: another tar.exe on PATH (e.g. Git's GNU tar) cannot write zip files.
@@ -28,7 +28,7 @@ if not exist "%tar%" (echo build_kpz.bat: %tar% was not found ^(built into Windo
 if not exist "%certutil%" (echo build_kpz.bat: %certutil% was not found. & goto :end)
 
 rem Refuse unexpected plugin files, so nothing is packaged or left out by accident.
-for %%F in ("%plugin%\MediaManager\*.pm" "%plugin%\MediaManager\*.tt" "%plugin%\MediaManager\*.json") do (
+for %%F in ("%plugin%\MediaManager\*.pm" "%plugin%\MediaManager\*.tt" "%plugin%\MediaManager\*.inc" "%plugin%\MediaManager\*.json") do (
     set "known="
     for %%E in (%files%) do if /i "MediaManager/%%~nxF"=="%%E" set "known=1"
     if not defined known (echo Unexpected plugin file: MediaManager\%%~nxF & goto :end)

@@ -1,4 +1,5 @@
-[%# Small page-level additions only. Forms use Koha's native "fieldset.rows" layout
+[%# Included in the <head> of every plugin page (a fragment: the pages include doc-head-close.inc).
+    Small page-level additions only. Forms use Koha's native "fieldset.rows" layout
     (right-aligned label, input, "Required" marker, div.hint underneath), so they look and
     behave like every other Koha administration page. %]
 <style nonce="[% Koha.CSPNonce | html %]">

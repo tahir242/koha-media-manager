@@ -3,12 +3,13 @@
 **Bring scans, documents, images, audio and video into your Koha catalogue — with one click and no second password.**
 
 [![CI](https://github.com/tahir242/koha-media-manager/actions/workflows/release.yml/badge.svg)](https://github.com/tahir242/koha-media-manager/actions/workflows/release.yml)
-[![Release](https://img.shields.io/github/v/release/tahir242/koha-media-manager?include_prereleases&label=release)](https://github.com/tahir242/koha-media-manager/releases)
+[![Release](https://img.shields.io/github/v/release/tahir242/koha-media-manager?label=release)](https://github.com/tahir242/koha-media-manager/releases)
+[![Koha Plugin Store](https://img.shields.io/badge/Koha%20Plugin%20Store-koha--media--manager-1f6feb)](https://plugins.koha-community.org/plugins/koha-media-manager)
 ![Koha](https://img.shields.io/badge/Koha-22.11%E2%80%9326.05-1f6feb)
 ![Status](https://img.shields.io/badge/status-stable-brightgreen)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**Version 1.2.1** · Koha 26.05 (minimum 22.11) · Author: Tahir Ali Channa
+**Version 1.2.2** · Koha 26.05 (minimum 22.11.00) · Author: Tahir Ali Channa
 
 ---
 
@@ -40,6 +41,7 @@ viewing, and once approved it appears in the staff interface and the OPAC.
 - **Koha stays in control** — Koha permissions decide who may attach media, checked again at every step.
 - **Security first** — single-use, short-lived codes; hashed secrets; CSRF protection; rate limits; full audit trail.
 - **Non-invasive** — the plugin stores no media and never edits records; publishing uses Koha's official REST API.
+- **Ready for translation** — every text on the plugin's pages goes through Koha's translation macros.
 
 ## How it works
 
@@ -66,8 +68,11 @@ More screenshots of the MAM itself are in the [koha-mam README](https://github.c
 
 ## Quick start
 
-1. **Download** `koha-media-manager-v1.2.1.kpz` from
-   [Releases](https://github.com/tahir242/koha-media-manager/releases).
+1. **Get the plugin**, either way:
+   - **Download** `koha-media-manager-v1.2.2.kpz` from
+     [Releases](https://github.com/tahir242/koha-media-manager/releases), or
+   - from the **[Koha Plugin Store](https://plugins.koha-community.org/plugins/koha-media-manager)**: point your
+     Koha's plugin store at `https://plugins.koha-community.org/` and search for `koha-media-manager`.
 2. **Install** it in Koha: *Administration → Plugins → Upload plugin*, then restart Plack and clear the
    template cache.
 3. **Configure** it: *Plugins → Media Asset Management (MAM) → Configure* — enter the MAM address,
@@ -79,7 +84,7 @@ Full instructions: **[User Manual](docs/USER_MANUAL.md)**.
 
 ## Requirements
 
-- Koha 26.05 (minimum 22.11) with plugins enabled
+- Koha 26.05 (minimum 22.11.00) with plugins enabled
 - HTTPS on the staff interface (a test-only *Allow HTTP* switch exists for isolated test networks)
 - The [MAM application](https://github.com/tahir242/koha-mam), reachable by staff browsers and able to reach Koha's REST API
 
@@ -100,14 +105,15 @@ scripts\build_kpz.bat         # Windows (double-click or cmd)
 ```
 
 Each builder packages only the plugin's runtime files and prints the package's SHA-256. Tests:
-`prove t/*.t`. Every push is tested by GitHub Actions, and every version tag publishes a release with
+`prove t/*.t`. The code passes Koha's own Perl::Critic policy (`perlcritic --profile` with Koha's
+`.perlcriticrc`) and the Koha Plugin Store's certification checks. Every push is tested by GitHub Actions, and every version tag publishes a release with
 the `.kpz` and its change log — see the [Developer Guide](docs/DEVELOPER_GUIDE.md#11-continuous-integration-and-releases).
 
 ## Status
 
-**Beta.** Runtime-tested on Koha 26.05 together with the MAM application (record and item sign-in,
-publishing to 856 and 952$u, administration and audit). Please test your exact Koha version on a
-staging server before production use, and report issues on
+**Stable** since 1.2.0. Runtime-tested on Koha 26.05 together with the MAM application 1.2 (record and item
+sign-in, Koha session checks, publishing to 856 and 952$u, administration and audit). Please test your exact
+Koha version on a staging server before production use, and report issues on
 [GitHub](https://github.com/tahir242/koha-media-manager/issues).
 
 ## License

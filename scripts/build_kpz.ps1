@@ -9,8 +9,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $pluginRoot = Join-Path $projectRoot 'Koha/Plugin/Com/Library'
 $relativeFiles = @('MediaManager.pm') + @(Get-ChildItem -LiteralPath (Join-Path $pluginRoot 'MediaManager') -File |
-    Where-Object { $_.Extension -in '.pm','.tt','.json' } | ForEach-Object { 'MediaManager/' + $_.Name })
-$expected = @('MediaManager.pm','MediaManager/layout.tt','MediaManager/breadcrumbs.tt','MediaManager/continue.tt','MediaManager/configure.tt','MediaManager/tool.tt','MediaManager/error.tt',
+    Where-Object { $_.Extension -in '.pm','.tt','.inc','.json' } | ForEach-Object { 'MediaManager/' + $_.Name })
+$expected = @('MediaManager.pm','MediaManager/layout.inc','MediaManager/breadcrumbs.inc','MediaManager/continue.tt','MediaManager/configure.tt','MediaManager/tool.tt','MediaManager/error.tt',
     'MediaManager/Security.pm','MediaManager/Store.pm','MediaManager/Health.pm','MediaManager/Controller.pm','MediaManager/openapi.json')
 if (@(Compare-Object ($relativeFiles | Sort-Object) ($expected | Sort-Object)).Count) { throw 'Unexpected or missing plugin files.' }
 $outPath = Join-Path $projectRoot $OutputName

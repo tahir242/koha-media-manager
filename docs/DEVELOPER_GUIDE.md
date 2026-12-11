@@ -1,6 +1,6 @@
 # Media Asset Management (MAM) for Koha — Developer Guide
 
-**Version 1.2.0** · Plugin class `Koha::Plugin::Com::Library::MediaManager` · Author: Tahir Ali Channa
+**Version 1.2.1** · Plugin class `Koha::Plugin::Com::Library::MediaManager` · Author: Tahir Ali Channa
 
 This guide is for **developers, integrators and system administrators**: architecture, the sign-in
 protocol, the security model, Koha API integration, compatibility, building, testing and releasing.
@@ -63,7 +63,7 @@ flowchart LR
 | `MediaManager/Security.pm` | Strict validation, CSPRNG values, secret hashing and constant-time comparison, HTML escaping, the test-only HTTP switch |
 | `MediaManager/Store.pm` | Parameterised persistence; transactional single-use code consumption |
 | `MediaManager/Controller.pm` + `openapi.json` | Native plugin REST routes `POST /api/v1/contrib/media-manager/exchange` and `…/session` |
-| `MediaManager/Health.pm` | Connection test: approved IPv4 only, pinned connection, TLS verification, no redirects |
+| `MediaManager/Health.pm` | Connection test with Koha's `Mojo::UserAgent`: approved IPv4 only, connection pinned to the approved address (`socket_options` `PeerAddrInfo`), TLS verified against the hostname, no redirects |
 | `MediaManager/*.tt` | Configure, dashboard, continuation and error pages; shared layout and breadcrumbs |
 | `scripts/maintenance.pl` | Daily purge of expired codes/initiations/rate windows and audit retention |
 
@@ -466,7 +466,9 @@ section, the release notes list the commits since the previous tag.
 ## 12. Deployment reference
 
 - **Dependencies** (already used by Koha): Modern::Perl, CGI, DBI, JSON::PP, Digest::SHA,
-  Bytes::Random::Secure, IO::Socket::SSL, Socket, POSIX, URI::Escape. No new frameworks.
+  Bytes::Random::Secure, Mojo::UserAgent (Koha's Mojolicious; it uses IO::Socket::SSL for HTTPS), Socket,
+  POSIX, URI::Escape. No new frameworks. The plugin opens no sockets itself, so it passes the Koha plugin
+  store's dependency allowlist (no `IO::Socket`, `Net::*`, `LWP` or `HTTP::Tiny`).
 - **After uploading a KPZ:** restart Plack (`koha-plack --restart`), clear the template cache
   (`<template_cache_dir>` in `koha-conf.xml`) and restart Apache. Koha keeps old Perl code in memory.
 - **Instances:** sign-in storage is per instance; never share plugin tables or reuse an Instance ID

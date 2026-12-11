@@ -29,8 +29,8 @@ sub issue {
     my ($self, $code, $row) = @_;
     my $t = $self->{table};
     $self->{dbh}->do(
-        "INSERT INTO $t (code_hash,patron_id,biblio_id,item_id,branch,issuer,audience,client_id,issued_at,expires_at,correlation_id,browser_state) VALUES (?,?,?,?,?,?,?,?,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+?,?,?)",
-        undef, sha256_hex($code), @$row{qw(patron_id biblio_id item_id branch issuer audience client_id ttl correlation_id browser_state)}
+        "INSERT INTO $t (code_hash,patron_id,biblio_id,item_id,branch,issuer,audience,client_id,issued_at,expires_at,correlation_id,browser_state,session_grant) VALUES (?,?,?,?,?,?,?,?,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+?,?,?,?)",
+        undef, sha256_hex($code), @$row{qw(patron_id biblio_id item_id branch issuer audience client_id ttl correlation_id browser_state session_grant)}
     ) or die 'Authorization storage unavailable';
 }
 
@@ -55,7 +55,8 @@ sub consume {
             # Revalidation is deliberately inside the transaction and before consumption.
             $result = $authorize->($row);
             $status = $result ? 'success' : 'permission_denied';
-            $dbh->do("UPDATE $t SET consumed_at=UNIX_TIMESTAMP() WHERE code_hash=? AND consumed_at IS NULL",
+            # The session reference leaves with the response and is not kept beside the code.
+            $dbh->do("UPDATE $t SET consumed_at=UNIX_TIMESTAMP(), session_grant=NULL WHERE code_hash=? AND consumed_at IS NULL",
                 undef, sha256_hex($code)) or die 'Cannot consume authorization';
         }
         # A successful identity response is never returned unless audit + consume commit.

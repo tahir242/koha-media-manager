@@ -69,6 +69,7 @@ package MockPatron;
 sub borrowernumber { $_[0]->{borrowernumber} }
 sub userid { $_[0]->{userid} }
 sub flags { $_[0]->{flags} }
+sub categorycode { $_[0]->{categorycode} // 'S' }
 sub account_locked { $_[0]->{locked} // 0 }
 sub is_expired { $_[0]->{expired} // 0 }
 sub is_debarred { $_[0]->{debarred} // 0 }

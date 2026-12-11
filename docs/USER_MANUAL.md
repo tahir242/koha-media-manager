@@ -1,6 +1,6 @@
 # Media Asset Management (MAM) for Koha — User Manual
 
-**Version 1.1.0 (beta)** · For Koha 26.05 (minimum 22.11) · Author: Tahir Ali Channa
+**Version 1.2.0** · For Koha 26.05 (minimum 22.11) · Author: Tahir Ali Channa
 
 This manual is for **library staff and Koha administrators**: what the plugin does, how to install
 and configure it, and how cataloguers use it every day. Developers and integrators should read the
@@ -95,7 +95,7 @@ The solution has two parts:
 ## 4. Installation
 
 1. **Back up** the Koha database (at least the plugin tables and `plugin_data`).
-2. Download `koha-media-manager-v1.1.0-beta.kpz` from the project's **GitHub Releases** page
+2. Download `koha-media-manager-v1.2.0.kpz` from the project's **GitHub Releases** page
    (or build it yourself — see the [Developer Guide](DEVELOPER_GUIDE.md#9-building-the-plugin-package)).
 3. In Koha: **Administration → Plugins → Manage plugins → Upload plugin**, choose the `.kpz` file.
 4. Enable the plugin if it is not already enabled.
@@ -132,6 +132,7 @@ Open **Administration → Plugins → Media Asset Management (MAM) → Actions �
 | **Rotation overlap** | Seconds the previous secret keeps working after you set a new one (120–3600). | 300 |
 | **Code lifetime** | Seconds a sign-in code stays valid (30–120). | 60 |
 | **Allowed staff** | *Cataloguers and superlibrarians*, or *Superlibrarians only*. | cataloguers |
+| **Reviewer patron categories** | Comma-separated Koha patron category codes whose cataloguers may also review, approve and publish in the MAM (with the Reviewer or Trusted cataloguer role there). Blank: only superlibrarians can approve. | blank |
 | **Toolbar label** | Text of the button and menu entries (1–80 characters). | Attach Media |
 | **Health check IPs** | IPv4 addresses the connection test may contact. Blank disables the test (sign-in still works). | — |
 | **Audit retention** | Days to keep audit entries (1–3650). Applied by the maintenance job. | 90 |
@@ -184,6 +185,7 @@ Finally, open the plugin's dashboard and press **Test connection**.
 | Koha staff member | Needs these Koha permissions | Can do in the MAM |
 |---|---|---|
 | **Cataloguer** | `catalogue` **and** `plugins → tool` **and** `editcatalogue → edit_catalogue` | View and upload media (`media.access`, `media.upload`) |
+| **Reviewer** | As a cataloguer, **and** a patron category listed in **Reviewer patron categories** | Also review, approve and publish (`media.manage`), when their MAM role allows it |
 | **Superlibrarian** | (all) | Everything, including management and administration |
 
 - With **Allowed staff = Superlibrarians only**, cataloguers do not see the button.

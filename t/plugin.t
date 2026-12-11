@@ -91,6 +91,22 @@ is($p->intranet_js,'','no item script outside the record and add/edit item pages
     is_deeply($p->_capabilities($Koha::Patrons::patron),[qw(media.access media.upload media.manage media.admin)],'superlibrarian capabilities');
 }
 {
+    is_deeply($p->_capabilities($Koha::Patrons::patron),[qw(media.access media.upload)],'cataloguers cannot review by default');
+    local $p->{data}{reviewer_categories}='LIBSENIOR,REV';
+    local $Koha::Patrons::patron->{categorycode}='rev';
+    is_deeply($p->_capabilities($Koha::Patrons::patron),[qw(media.access media.upload media.manage)],'reviewer category grants review, not admin');
+    {
+        local $C4::Auth::permissions{edit_catalogue}=0;
+        is_deeply($p->_capabilities($Koha::Patrons::patron),[],'reviewer category still needs the cataloguer permissions');
+    }
+    {
+        local $p->{data}{staff_policy}='superlibrarians';
+        is_deeply($p->_capabilities($Koha::Patrons::patron),[],'superlibrarians-only policy wins over reviewer categories');
+    }
+    local $Koha::Patrons::patron->{categorycode}='RE';
+    is_deeply($p->_capabilities($Koha::Patrons::patron),[qw(media.access media.upload)],'category codes match exactly');
+}
+{
     local $CGI::cookie='';
     ok(!$p->_staff(CGI->new),'missing session rejected');
 }

@@ -9,10 +9,35 @@ Companion application: [koha-mam](https://github.com/tahir242/koha-mam).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-11
+
+First stable release. Works with MAM 1.2.0 (needed for Koha session checks); older MAMs still sign in.
+
+### Security
+
+- A MAM sign-in now ends when the Koha staff session behind it ends. Each sign-in carries a session
+  reference, and the new `POST /api/v1/contrib/media-manager/session` route tells the MAM whether that
+  Koha session is still open (not logged out or timed out) and what the person may do now. Removed
+  Koha permissions end the MAM session; changed ones take effect at the next check. Needs MAM 1.2.0
+  for enforcement; older MAMs ignore the reference. Schema 5 adds the `grants` table and
+  `codes.session_grant`. Plugin version 1.2.0.
+
+### Added
+
+- **Reviewer patron categories** setting: cataloguers in the listed Koha patron categories may also
+  review, approve and publish in the MAM (`media.manage`), so approvers no longer have to be
+  superlibrarians. Blank by default (unchanged behaviour).
+
 ### Changed
 
 - Licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later), like Koha: `LICENSE`
   file and a license notice in every Perl module.
+
+### Fixed
+
+- `t/integration/concurrency.t` failed against a real database because its test table lacked the
+  `item_id`, `biblio_id` and `session_grant` columns added in later schemas. It now matches schema 5
+  and also checks that a used code's session reference is cleared.
 
 ## [1.1.0] - 2026-10-26
 

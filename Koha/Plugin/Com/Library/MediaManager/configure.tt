@@ -80,6 +80,11 @@
             <div class="hint" id="staff_policy_hint">Cataloguers need catalogue, plugins &rsaquo; tool and editcatalogue &rsaquo; edit_catalogue. Configuration and audit access require superlibrarian.</div>
         </li>
         <li>
+            <label for="reviewer_categories">Reviewer patron categories: </label>
+            <input id="reviewer_categories" name="reviewer_categories" type="text" size="30" maxlength="230" value="[% reviewer_categories | html %]" aria-describedby="reviewer_categories_hint">
+            <div class="hint" id="reviewer_categories_hint">Comma-separated Koha patron category codes, for example <code>LIBSENIOR</code>. Cataloguers in these categories may review, approve and publish in the MAM when they also hold the Reviewer or Trusted cataloguer role there. Blank: only superlibrarians can approve. Changes apply at their next MAM sign-in or session check.</div>
+        </li>
+        <li>
             <label for="button_label" class="required">Toolbar label: </label>
             <input id="button_label" name="button_label" type="text" size="30" maxlength="80" required value="[% button_label | html %]" aria-describedby="button_label_hint">
             <span class="required">Required</span>

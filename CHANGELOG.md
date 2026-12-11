@@ -9,6 +9,23 @@ Companion application: [koha-mam](https://github.com/tahir242/koha-mam).
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-11
+
+Fixes for the Koha plugin store's checks; no change in behaviour for libraries.
+
+### Fixed
+
+- The Koha plugin store still could not check the plugin: it reads `minimum_version` as a Koha release tag, and
+  Koha's tags have three parts (`v22.11.00`). `minimum_version` is now `22.11.00`.
+
+### Changed
+
+- All text on the plugin's pages goes through Koha's translation macros (`t()`, `tx()` from `i18n.inc`).
+- The page fragments are now `layout.inc` and `breadcrumbs.inc` (Koha's naming for includes); every `.tt` page
+  includes Koha's `doc-head-close.inc`.
+- Checked with Koha's Perl::Critic policy (`.perlcriticrc`): no findings.
+- README: stable status, the Koha Plugin Store as a way to get the plugin, minimum Koha 22.11.00.
+
 ## [1.2.1] - 2026-12-11
 
 Fixes for the Koha plugin store; no change in behaviour for libraries.

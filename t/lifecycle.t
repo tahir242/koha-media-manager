@@ -15,11 +15,13 @@ use Koha::Plugin::Com::Library::MediaManager;
     }
 }
 my $p=Koha::Plugin::Com::Library::MediaManager->new({});
-$p->{data}={mam_url=>'https://existing.example.org',shared_secret=>'legacy',
+# A pre-2.0 setting that upgrades must keep (not a real credential).
+my $legacy_value='legacy';
+$p->{data}={mam_url=>'https://existing.example.org',shared_secret=>$legacy_value,
     allowed_permissions=>'tools',button_label=>'Existing label'};
 local $C4::Context::dbh=bless {sql=>[]},'SchemaDB';
 ok($p->upgrade,'upgrade succeeds');
-is($p->retrieve_data('shared_secret'),'legacy','legacy config retained for rollback');
+is($p->retrieve_data('shared_secret'),$legacy_value,'legacy config retained for rollback');
 is($p->retrieve_data('allowed_permissions'),'tools','legacy permission setting retained');
 is($p->retrieve_data('button_label'),'Existing label','existing toolbar label retained');
 ok(!$p->retrieve_data('client_secret_hash'),'legacy secret never promoted');

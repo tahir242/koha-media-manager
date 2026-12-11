@@ -1,18 +1,19 @@
 [% USE Koha %]
+[% PROCESS 'i18n.inc' %]
 [% SET mm_form_csrf = Koha.GenerateCSRF || mm_csrf_token %]
 [% INCLUDE 'doc-head-open.inc' %]
-<title>Secure media hand-off &rsaquo; Koha</title>
+<title>[% t('Secure media hand-off') %] &rsaquo; [% t('Koha') %]</title>
 <meta name="referrer" content="no-referrer">
 [% INCLUDE 'doc-head-close.inc' %]
-[% INCLUDE "$PLUGIN_DIR/layout.tt" %]
+[% INCLUDE "$PLUGIN_DIR/layout.inc" %]
 </head>
 <body id="plug_mediamanager_continue" class="plugins">
 [% INCLUDE 'header.inc' %]
-[% INCLUDE "$PLUGIN_DIR/breadcrumbs.tt" mm_crumb='Secure media hand-off' mm_staff=1 %]
+[% INCLUDE "$PLUGIN_DIR/breadcrumbs.inc" mm_crumb=t('Secure media hand-off') mm_staff=1 %]
 
 <div class="main container-fluid mm-page">
-    <h1>Continuing secure media hand-off</h1>
-    <p class="mm-lead">You are being signed in to the Media Asset Management (MAM) application. If nothing happens, press Continue.</p>
+    <h1>[% t('Continuing secure media hand-off') %]</h1>
+    <p class="mm-lead">[% t('You are being signed in to the Media Asset Management (MAM) application. If nothing happens, press Continue.') %]</p>
     <form id="mm-complete" method="post" action="/cgi-bin/koha/plugins/run.pl">
         <input type="hidden" name="class" value="[% CLASS | html %]">
         <input type="hidden" name="method" value="tool">
@@ -20,7 +21,7 @@
         <input type="hidden" name="request" value="[% request | html %]">
         <input type="hidden" name="state" value="[% state | html %]">
         <input type="hidden" name="csrf_token" value="[% mm_form_csrf | html %]">
-        <button class="btn btn-primary" type="submit"><i class="fa fa-arrow-right" aria-hidden="true"></i> Continue</button>
+        <button class="btn btn-primary" type="submit"><i class="fa fa-arrow-right" aria-hidden="true"></i> [% t('Continue') %]</button>
     </form>
 </div>
 <script nonce="[% Koha.CSPNonce | html %]">document.getElementById('mm-complete').submit();</script>

@@ -34,15 +34,15 @@ use Koha::Plugin::Com::Library::MediaManager::Store;
 use Koha::Plugin::Com::Library::MediaManager::Health;
 
 # Dotted versions: Koha compares them part by part, and the Koha plugin store reads minimum_version
-# as a Koha release (22.11).
-our $VERSION = '1.2.1';
+# as a Koha release tag (v22.11.00), so it needs all three parts.
+our $VERSION = '1.2.2';
 our $metadata = {
     name=>'Media Asset Management (MAM)', author=>'Tahir Ali Channa',
     description=>'Adds "Attach Media" to bibliographic records and to each item\'s Actions menu. One click signs '
         .'staff in to the Media Asset Management (MAM) application (no second password), where they upload, review and '
         .'publish media files for that record or item.',
     date_authored=>'2026-10-21', date_updated=>'2026-12-11',
-    minimum_version=>'22.11', maximum_version=>undef, version=>$VERSION,
+    minimum_version=>'22.11.00', maximum_version=>undef, version=>$VERSION,
     license=>'GPL-3.0-or-later',
 };
 my @settings = qw(mam_url instance_id client_id code_ttl rotation_grace button_label staff_policy reviewer_categories health_ips audit_retention);

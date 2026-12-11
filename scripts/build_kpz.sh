@@ -17,7 +17,7 @@ esac
 base=Koha/Plugin/Com/Library
 # Strict allowlist: exactly these files, nothing else from the plugin directory.
 files="MediaManager.pm MediaManager/Controller.pm MediaManager/Health.pm MediaManager/Security.pm MediaManager/Store.pm
-MediaManager/breadcrumbs.tt MediaManager/configure.tt MediaManager/continue.tt MediaManager/error.tt MediaManager/layout.tt
+MediaManager/breadcrumbs.inc MediaManager/configure.tt MediaManager/continue.tt MediaManager/error.tt MediaManager/layout.inc
 MediaManager/openapi.json MediaManager/tool.tt"
 
 fail() { echo "$*" >&2; echo "Build failed." >&2; exit 1; }
@@ -34,7 +34,7 @@ else
 fi
 
 # Refuse unexpected plugin files, so nothing is packaged or left out by accident.
-for path in "$root/$base/MediaManager/"*.pm "$root/$base/MediaManager/"*.tt "$root/$base/MediaManager/"*.json; do
+for path in "$root/$base/MediaManager/"*.pm "$root/$base/MediaManager/"*.tt "$root/$base/MediaManager/"*.inc "$root/$base/MediaManager/"*.json; do
     [ -e "$path" ] || continue
     name=MediaManager/${path##*/}
     case " $(echo $files) " in *" $name "*) ;; *) fail "Unexpected plugin file: $name" ;; esac

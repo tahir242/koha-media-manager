@@ -17,7 +17,16 @@ for my $bad ('http://host','javascript:alert(1)','https://user:pass@host','https
 }
 for my $bad (0,-1,'1e3','12x','01',2147483648,"1\n",undef) { ok(!valid_id($bad),'reject invalid biblio ID'); }
 ok(valid_id(123),'valid positive ID');
-for my $case ([code_ttl=>0],[code_ttl=>121],[staff_policy=>'tools'],[instance_id=>'a/b'],
+{
+    my ($c,$e)=validate_config({%good,reviewer_categories=>' LIBSENIOR , rev,REV,, '});
+    is_deeply($e,[],'reviewer categories accepted');
+    is($c->{reviewer_categories},'LIBSENIOR,REV','reviewer categories normalised');
+    ($c,$e)=validate_config({%good,reviewer_categories=>''});
+    is_deeply([$e,$c->{reviewer_categories}],[[],''],'no reviewer categories');
+}
+for my $case ([reviewer_categories=>'A B'],[reviewer_categories=>'TOOLONGCODE1'],[reviewer_categories=>"S'--"],
+    [reviewer_categories=>join(',',map { "C$_" } 1..21)],
+    [code_ttl=>0],[code_ttl=>121],[staff_policy=>'tools'],[instance_id=>'a/b'],
     [button_label=>"bad\nlabel"],[health_ips=>'127.0.0.1'],[health_ips=>'169.254.169.254'],
     [health_ips=>'010.0.0.1'],[health_ips=>'999.1.1.1']) {
     my (undef,$errors)=validate_config({%good,$case->[0]=>$case->[1]});

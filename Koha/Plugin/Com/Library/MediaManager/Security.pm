@@ -17,10 +17,32 @@ package Koha::Plugin::Com::Library::MediaManager::Security;
 
 use strict;
 use warnings;
-use Digest::SHA qw(sha256_hex);
+use Digest::SHA qw(sha256_hex hmac_sha256);
 use JSON::PP ();
 use Exporter 'import';
-our @EXPORT_OK = qw(valid_id validate_config random_hex secret_hash secret_matches html_escape insecure_http_enabled);
+our @EXPORT_OK = qw(valid_id validate_config random_hex secret_hash secret_matches html_escape insecure_http_enabled
+    seal_session unseal_session);
+
+# A Koha session ID is kept only sealed with a one-time key derived from a random 256-bit
+# reference that the MAM alone holds, so the stored value is useless to anyone reading the
+# plugin's tables. Each reference seals exactly one value, so the key stream is never reused.
+sub _session_pad { return hmac_sha256('media-manager-session-v1',$_[0]); }
+
+sub seal_session {
+    my ($session_id, $reference) = @_;
+    return unless defined($session_id) && $session_id =~ /\A[0-9A-Za-z]{1,32}\z/
+        && defined($reference) && $reference =~ /\A[0-9a-f]{64}\z/;
+    return unpack 'H*', $session_id ^ substr(_session_pad($reference), 0, length $session_id);
+}
+
+sub unseal_session {
+    my ($sealed, $reference) = @_;
+    return unless defined($sealed) && $sealed =~ /\A(?:[0-9a-f]{2}){1,32}\z/
+        && defined($reference) && $reference =~ /\A[0-9a-f]{64}\z/;
+    my $bytes = pack 'H*', $sealed;
+    my $session_id = $bytes ^ substr(_session_pad($reference), 0, length $bytes);
+    return $session_id =~ /\A[0-9A-Za-z]{1,32}\z/ ? $session_id : undef;
+}
 
 # TEST-ONLY transport relaxation. Enabled exclusively by the server operator in the
 # instance's koha-conf.xml (<media_manager_insecure_http>1</media_manager_insecure_http>
@@ -94,6 +116,13 @@ sub validate_config {
             && $c{button_label} !~ /[\x00-\x1f\x7f]/;
     push @errors, 'Choose cataloguers or superlibrarians for the staff policy.'
         unless ($c{staff_policy} // '') =~ /\A(?:cataloguers|superlibrarians)\z/;
+    (my $categories = $c{reviewer_categories} // '') =~ s/\A\s+|\s+\z//g;
+    # Koha stores category codes case-insensitively.
+    my @categories = map { uc } grep { length } split /\s*,\s*/, $categories;
+    push @errors, 'Reviewer patron categories must be comma-separated Koha category codes (letters, digits, underscores or hyphens, at most 10 characters each, at most 20 codes).'
+        if @categories > 20 || grep { !/\A[A-Za-z0-9_-]{1,10}\z/ } @categories;
+    my %seen;
+    $c{reviewer_categories} = join ',', grep { !$seen{$_}++ } @categories;
     my @ips = split /\s*,\s*/, ($c{health_ips} // '');
     for my $ip (@ips) {
         my @parts = split /\./, $ip, -1;

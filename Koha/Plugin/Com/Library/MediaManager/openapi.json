@@ -172,6 +172,10 @@
                 "minLength": 43,
                 "maxLength": 128,
                 "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "session_ref": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
               }
             }
           }
@@ -206,6 +210,164 @@
         },
         "403": {
           "description": "Access denied",
+          "schema": {
+            "type": "object",
+            "required": [
+              "error"
+            ],
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "413": {
+          "description": "Request too large",
+          "schema": {
+            "type": "object",
+            "required": [
+              "error"
+            ],
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "429": {
+          "description": "Rate limited",
+          "schema": {
+            "type": "object",
+            "required": [
+              "error"
+            ],
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "Unavailable",
+          "schema": {
+            "type": "object",
+            "required": [
+              "error"
+            ],
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/session": {
+    "post": {
+      "x-mojo-to": "Com::Library::MediaManager::Controller#session",
+      "operationId": "mediaManagerSessionStatus",
+      "tags": [
+        "media-manager"
+      ],
+      "summary": "Report whether the Koha staff session behind a MAM sign-in is still open",
+      "consumes": [
+        "application/json"
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "parameters": [
+        {
+          "name": "body",
+          "in": "body",
+          "required": true,
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "session_ref"
+            ],
+            "properties": {
+              "session_ref": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "minLength": 64,
+                "maxLength": 64
+              }
+            }
+          }
+        },
+        {
+          "name": "X-Media-Client",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        },
+        {
+          "name": "X-Media-Secret",
+          "in": "header",
+          "required": false,
+          "type": "string"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Session status",
+          "schema": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "active"
+            ],
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "signed_out",
+                  "access_revoked"
+                ]
+              },
+              "capabilities": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "media.access",
+                    "media.upload",
+                    "media.manage",
+                    "media.admin"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request or grant",
+          "schema": {
+            "type": "object",
+            "required": [
+              "error"
+            ],
+            "properties": {
+              "error": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Invalid client",
           "schema": {
             "type": "object",
             "required": [

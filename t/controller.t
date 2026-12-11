@@ -47,4 +47,15 @@ $c->{body}='{}';
     Koha::Plugin::Com::Library::MediaManager::Controller::exchange($c);
     is_deeply($c->{rendered},{status=>503,json=>{error=>'temporarily_unavailable'}},'storage exception sanitized');
 }
+{
+    no warnings 'redefine';
+    local *Koha::Plugin::Com::Library::MediaManager::session_status=sub { return (200,{active=>0,reason=>'signed_out'}) };
+    $c->{scheme}='http';
+    Koha::Plugin::Com::Library::MediaManager::Controller::session($c);
+    is($c->{rendered}{status},400,'HTTP session check refused');
+    $c->{scheme}='https';
+    Koha::Plugin::Com::Library::MediaManager::Controller::session($c);
+    is_deeply($c->{rendered},{status=>200,json=>{active=>0,reason=>'signed_out'}},'session check answered by the plugin');
+    is($c->{cache},'no-store','session check is not cached');
+}
 done_testing;

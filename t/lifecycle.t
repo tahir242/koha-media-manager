@@ -33,13 +33,16 @@ like($ddl,qr/ALTER TABLE mm_codes ADD COLUMN item_id INT NULL/,'upgrade adds ite
 like($ddl,qr/ALTER TABLE mm_log ADD COLUMN itemnumber INT/,'upgrade adds item to audit log');
 like($ddl,qr/ALTER TABLE mm_requests MODIFY COLUMN biblio_id INT NULL/,'upgrade lets initiations carry no record');
 like($ddl,qr/ALTER TABLE mm_codes MODIFY COLUMN biblio_id INT NULL/,'upgrade lets codes carry no record');
-is($p->retrieve_data('schema_version'),'4','schema version 4 recorded');
+like($ddl,qr/CREATE TABLE IF NOT EXISTS mm_grants/,'upgrade adds the session grant table');
+like($ddl,qr/ALTER TABLE mm_codes ADD COLUMN session_grant CHAR\(64\)/,'upgrade lets codes carry a session reference');
+is($p->retrieve_data('schema_version'),'5','schema version 5 recorded');
 {
-    local $C4::Context::dbh=bless {sql=>[],columns=>{map { $_=>1 } qw(mm_requests.item_id mm_codes.item_id mm_log.itemnumber)},
+    local $C4::Context::dbh=bless {sql=>[],columns=>{map { $_=>1 } qw(mm_requests.item_id mm_codes.item_id mm_log.itemnumber mm_codes.session_grant)},
         nullable=>{map { $_=>1 } qw(mm_requests.biblio_id mm_codes.biblio_id)}},'SchemaDB';
-    ok($p->upgrade,'upgrade on schema 4 succeeds');
+    ok($p->upgrade,'upgrade on schema 5 succeeds');
     unlike(join("\n",@{$C4::Context::dbh->{sql}}),qr/ALTER TABLE/,'existing columns are not added or changed again');
 }
 ok($p->uninstall,'uninstall');
 unlike(join("\n",@{$C4::Context::dbh->{sql}}),qr/DROP TABLE IF EXISTS mm_log/,'uninstall retains audit history');
+like(join("\n",@{$C4::Context::dbh->{sql}}),qr/DROP TABLE IF EXISTS mm_grants/,'uninstall removes session grants');
 done_testing;

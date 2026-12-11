@@ -5,10 +5,10 @@
 [![CI](https://github.com/tahir242/koha-media-manager/actions/workflows/release.yml/badge.svg)](https://github.com/tahir242/koha-media-manager/actions/workflows/release.yml)
 [![Release](https://img.shields.io/github/v/release/tahir242/koha-media-manager?include_prereleases&label=release)](https://github.com/tahir242/koha-media-manager/releases)
 ![Koha](https://img.shields.io/badge/Koha-22.11%E2%80%9326.05-1f6feb)
-![Status](https://img.shields.io/badge/status-beta-orange)
+![Status](https://img.shields.io/badge/status-stable-brightgreen)
 [![License: GPL v3+](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
-**Version 1.1.0 (beta)** · Koha 26.05 (minimum 22.11) · Author: Tahir Ali Channa
+**Version 1.2.0** · Koha 26.05 (minimum 22.11) · Author: Tahir Ali Channa
 
 ---
 
@@ -66,7 +66,7 @@ More screenshots of the MAM itself are in the [koha-mam README](https://github.c
 
 ## Quick start
 
-1. **Download** `koha-media-manager-v1.1.0-beta.kpz` from
+1. **Download** `koha-media-manager-v1.2.0.kpz` from
    [Releases](https://github.com/tahir242/koha-media-manager/releases).
 2. **Install** it in Koha: *Administration → Plugins → Upload plugin*, then restart Plack and clear the
    template cache.

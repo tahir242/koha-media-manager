@@ -1,6 +1,6 @@
 # Media Asset Management (MAM) for Koha — Developer Guide
 
-**Version 1.1.0 (beta)** · Plugin class `Koha::Plugin::Com::Library::MediaManager` · Author: Tahir Ali Channa
+**Version 1.2.0** · Plugin class `Koha::Plugin::Com::Library::MediaManager` · Author: Tahir Ali Channa
 
 This guide is for **developers, integrators and system administrators**: architecture, the sign-in
 protocol, the security model, Koha API integration, compatibility, building, testing and releasing.
@@ -62,7 +62,7 @@ flowchart LR
 | `MediaManager.pm` | Lifecycle (install, upgrade, uninstall), hooks, Configure page, dashboard, permission policy, initiation, completion, exchange orchestration, audit, maintenance |
 | `MediaManager/Security.pm` | Strict validation, CSPRNG values, secret hashing and constant-time comparison, HTML escaping, the test-only HTTP switch |
 | `MediaManager/Store.pm` | Parameterised persistence; transactional single-use code consumption |
-| `MediaManager/Controller.pm` + `openapi.json` | Native plugin REST route `POST /api/v1/contrib/media-manager/exchange` |
+| `MediaManager/Controller.pm` + `openapi.json` | Native plugin REST routes `POST /api/v1/contrib/media-manager/exchange` and `…/session` |
 | `MediaManager/Health.pm` | Connection test: approved IPv4 only, pinned connection, TLS verification, no redirects |
 | `MediaManager/*.tt` | Configure, dashboard, continuation and error pages; shared layout and breadcrumbs |
 | `scripts/maintenance.pl` | Daily purge of expired codes/initiations/rate windows and audit retention |
@@ -120,8 +120,9 @@ Tables use Koha's `get_qualified_table_name` convention (InnoDB). Settings live 
 |---|---|---|
 | `log` | Audit trail (kept on uninstall) | `userid`, `borrowernumber`, `biblionumber`, `itemnumber`, `action`, `status`, `ip_address`, `details` (JSON with correlation ID), `created_at` |
 | `requests` | Initiations | `request_hash` (SHA-256), `session_hash`, `patron_id`, `biblio_id`, `item_id`, `branch`, `binding`, `expires_at`, `consumed_at` |
-| `codes` | One-time authorization codes | `code_hash` (SHA-256), `patron_id`, `biblio_id`, `item_id`, `branch`, `issuer`, `audience`, `client_id`, `issued_at`, `expires_at`, `consumed_at`, `browser_state` |
+| `codes` | One-time authorization codes | `code_hash` (SHA-256), `patron_id`, `biblio_id`, `item_id`, `branch`, `issuer`, `audience`, `client_id`, `issued_at`, `expires_at`, `consumed_at`, `browser_state`, `session_grant` (cleared on consumption) |
 | `rates` | Fixed-window rate counters shared by all workers | `bucket`, `window_id`, `attempts` |
+| `grants` | Session-check grants (1.2.0+): link a MAM sign-in to the Koha session it came from | `grant_hash` (SHA-256 of the reference), `sealed_session` (Koha session ID XOR-sealed with a key derived from the reference; unreadable without it), `patron_id`, `issued_at`, `expires_at` (24 h) |
 
 `install` and `upgrade` run the same idempotent migration (`CREATE TABLE IF NOT EXISTS` plus
 `ADD COLUMN` checked against `information_schema`) and add missing defaults without overwriting
@@ -213,9 +214,13 @@ X-Media-Secret: <64-character random secret>
   "issued_at": 1792584000,
   "expires_at": 1792584060,
   "correlation_id": "<64 hex characters>",
-  "state": "<browser-bound state>"
+  "state": "<browser-bound state>",
+  "session_ref": "<64 hex characters>"
 }
 ```
+
+- `session_ref` (plugin 1.2.0+, optional) lets the MAM ask later whether the Koha session behind this
+  sign-in is still open (see *Session check*). Consumers must accept its absence (older plugins).
 
 - All properties are required except `context.item_id`, which is `null` for a record-level sign-in.
   `context.biblio_id` is `null` (and `item_id` too) for a sign-in from the dashboard's **Go to MAM**
@@ -228,6 +233,7 @@ X-Media-Secret: <64-character random secret>
 | Capability | Granted to |
 |---|---|
 | `media.access`, `media.upload` | Cataloguers (`catalogue` + `plugins.tool` + `editcatalogue.edit_catalogue`) |
+| `media.manage` | Cataloguers whose patron category is in the `reviewer_categories` setting (1.2.0+) |
 | `media.manage`, `media.admin` | Superlibrarians (in addition to the above) |
 
 ### Errors
@@ -245,6 +251,33 @@ X-Media-Secret: <64-character random secret>
 
 Koha middleware can reject requests before the controller with its own envelope; consumers must rely on
 the HTTP status.
+
+### Session check (plugin 1.2.0+)
+
+A MAM sign-in must not outlive the Koha staff session it came from, nor the permissions behind it.
+The MAM asks regularly (default every 60 s, `DAM_KOHA_SESSION_CHECK_SECONDS`):
+
+```http
+POST /api/v1/contrib/media-manager/session HTTP/1.1
+X-Media-Client: <client id>
+X-Media-Secret: <client secret>
+Content-Type: application/json
+
+{"session_ref": "<64 hex characters>"}
+```
+
+| Answer (HTTP 200) | Meaning | MAM action |
+|---|---|---|
+| `{"active": true, "capabilities": [...]}` | Koha session open; current capabilities | Replace the capability ceiling |
+| `{"active": false, "reason": "signed_out"}` | Logged out, session deleted or timed out (Koha `timeout`), another patron, or not a staff-interface session | Sign out |
+| `{"active": false, "reason": "access_revoked"}` | Staff permissions removed or account locked | Sign out |
+| `{"active": false, "reason": "unknown"}` | Unknown or expired reference (24 h) | Sign out |
+
+Inactive grants are deleted. The check reads the Koha session without updating its last-access
+time, so MAM activity never keeps an idle Koha session alive. Client authentication, the HTTPS rule,
+the body limit and the 401/400/429/503 errors are as for the exchange; limits are 600 checks per peer
+IP and 3000 in total per minute. If Koha cannot be reached, the MAM keeps the session for at most
+`DAM_KOHA_SESSION_CHECK_GRACE` seconds (default 300) after the last successful check, then signs out.
 
 ### Codes, rotation and rate limits
 

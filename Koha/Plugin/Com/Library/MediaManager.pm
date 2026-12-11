@@ -28,21 +28,22 @@ use JSON::PP qw(encode_json decode_json);
 use Digest::SHA qw(sha256_hex);
 use POSIX qw(strftime);
 use URI::Escape qw(uri_escape);
-use Koha::Plugin::Com::Library::MediaManager::Security qw(valid_id validate_config random_hex secret_hash secret_matches html_escape insecure_http_enabled);
+use Koha::Plugin::Com::Library::MediaManager::Security qw(valid_id validate_config random_hex secret_hash secret_matches html_escape insecure_http_enabled
+    seal_session unseal_session);
 use Koha::Plugin::Com::Library::MediaManager::Store;
 use Koha::Plugin::Com::Library::MediaManager::Health;
 
 # Numeric for Koha's version comparison; the release channel (beta) is carried by the Git tag.
-our $VERSION = '1.1.0';
+our $VERSION = '1.2.0';
 our $metadata = {
     name=>'Media Asset Management (MAM)', author=>'Tahir Ali Channa',
     description=>'Adds "Attach Media" to bibliographic records and to each item\'s Actions menu. One click signs '
         .'staff in to the Media Asset Management (MAM) application (no second password), where they upload, review and '
         .'publish media files for that record or item.',
-    date_authored=>'2026-10-21', date_updated=>'2026-10-26',
+    date_authored=>'2026-10-21', date_updated=>'2026-12-11',
     minimum_version=>'22.1100000', maximum_version=>undef, version=>$VERSION,
 };
-my @settings = qw(mam_url instance_id client_id code_ttl rotation_grace button_label staff_policy health_ips audit_retention);
+my @settings = qw(mam_url instance_id client_id code_ttl rotation_grace button_label staff_policy reviewer_categories health_ips audit_retention);
 
 sub new {
     my ($class,$args) = @_;
@@ -120,6 +121,15 @@ sub _migrate {
     $self->_add_column($requests,'item_id','INT NULL AFTER biblio_id');
     # Schema 4: dashboard sign-ins ("Go to MAM") carry no record.
     $self->_allow_null($_,'biblio_id') for $codes,$requests;
+    # Schema 5: the MAM asks whether the Koha staff session behind a sign-in is still open.
+    # A grant holds that session's ID sealed with a reference only the MAM keeps (Security.pm).
+    my $grants = $self->_table('grants');
+    $dbh->do(qq{CREATE TABLE IF NOT EXISTS $grants (
+        grant_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+        sealed_session VARCHAR(64) CHARACTER SET ascii NOT NULL, patron_id INT NOT NULL,
+        issued_at BIGINT NOT NULL, expires_at BIGINT NOT NULL, INDEX mm_grant_expiry (expires_at)
+    ) ENGINE=InnoDB}) or die 'Session grant schema unavailable';
+    $self->_add_column($codes,'session_grant','CHAR(64) CHARACTER SET ascii NULL AFTER browser_state');
     return $self->_defaults;
 }
 
@@ -150,12 +160,12 @@ sub _defaults {
     my %defaults = (
         protocol=>'code-v2', code_ttl=>'60', rotation_grace=>'300',
         audit_retention=>'90', button_label=>'Attach Media',
-        staff_policy=>'cataloguers', health_ips=>'',
+        staff_policy=>'cataloguers', reviewer_categories=>'', health_ips=>'',
     );
     for my $key (keys %defaults) {
         $self->store_data({$key=>$defaults{$key}}) unless defined $self->retrieve_data($key);
     }
-    $self->store_data({schema_version=>'4'}) unless ($self->retrieve_data('schema_version') // '') eq '4';
+    $self->store_data({schema_version=>'5'}) unless ($self->retrieve_data('schema_version') // '') eq '5';
     # Rename the old default label of earlier builds; a label chosen by the administrator is kept.
     $self->store_data({button_label=>'Attach Media'})
         if ($self->retrieve_data('button_label') // '') eq 'Upload Secure Media';
@@ -167,7 +177,7 @@ sub _defaults {
 sub uninstall {
     my ($self) = @_;
     # Retain historical audits, invalidate pending grants and remove rate state.
-    for my $name (qw(codes requests rates)) {
+    for my $name (qw(codes requests rates grants)) {
         my $table = $self->_table($name);
         $self->_db->do("DROP TABLE IF EXISTS $table") or die 'Uninstall failed';
     }
@@ -202,6 +212,11 @@ sub _capabilities {
     return [qw(media.access media.upload media.manage media.admin)] if ($p->flags // 0) & 1;
     return [] unless ($self->retrieve_data('staff_policy') // '') eq 'cataloguers';
     return [] unless haspermission($p->userid,{editcatalogue=>'edit_catalogue'});
+    # Cataloguers in a reviewer patron category may also review, approve and publish
+    # (media.manage). The MAM role still decides whether they do; media.admin stays with
+    # superlibrarians.
+    my %reviewers = map { uc($_)=>1 } grep { length } split /,/, ($self->retrieve_data('reviewer_categories') // '');
+    return [qw(media.access media.upload media.manage)] if $reviewers{uc($p->categorycode // '')};
     return [qw(media.access media.upload)];
 }
 
@@ -594,10 +609,13 @@ sub _complete {
             && _context_ok($row);
         $dbh->do("UPDATE $table SET consumed_at=UNIX_TIMESTAMP() WHERE request_hash=?",undef,sha256_hex($request))
             or die 'Cannot consume initiation';
+        # Lets the MAM end its session when this Koha session ends (session_status).
+        my $session_grant = $self->_issue_session_grant(scalar $cgi->cookie('CGISESSID'),$p->borrowernumber);
         $self->_store->issue($code,{
             patron_id=>$p->borrowernumber,biblio_id=>$row->{biblio_id},item_id=>$row->{item_id},branch=>$row->{branch},
             issuer=>$cfg->{instance_id},audience=>'media-manager',client_id=>$cfg->{client_id},
             ttl=>$cfg->{code_ttl},correlation_id=>$row->{correlation_id},browser_state=>$state,
+            session_grant=>$session_grant,
         });
         $self->_audit('sso_authorization_issued','success',{
             userid=>$p->userid,patron_id=>$p->borrowernumber,biblio_id=>$row->{biblio_id},item_id=>$row->{item_id},
@@ -621,6 +639,82 @@ sub _store {
     return Koha::Plugin::Com::Library::MediaManager::Store->new($self->_db,$self->_table('codes'));
 }
 
+use constant SESSION_GRANT_LIFETIME => 86400;
+
+# Returns the reference the MAM will hold, or undef when the session cannot be tracked
+# (the MAM then falls back to its own session lifetime, as with plugins before 1.2).
+sub _issue_session_grant {
+    my ($self,$session_id,$patron_id) = @_;
+    my $reference = random_hex();
+    my $sealed = seal_session($session_id,$reference);
+    return unless defined $sealed;
+    my $t = $self->_table('grants');
+    $self->_db->do("INSERT INTO $t (grant_hash,sealed_session,patron_id,issued_at,expires_at) VALUES (?,?,?,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()+?)",
+        undef,sha256_hex($reference),$sealed,$patron_id,SESSION_GRANT_LIFETIME) or die 'Session grant storage unavailable';
+    return $reference;
+}
+
+sub _client_authenticated {
+    my ($self,$client,$secret) = @_;
+    my ($now) = $self->_db->selectrow_array('SELECT UNIX_TIMESTAMP()');
+    return defined($client) && $client eq $self->retrieve_data('client_id')
+        && (secret_matches($secret,$self->retrieve_data('client_secret_hash'))
+        || (($self->retrieve_data('previous_secret_until') // 0) > $now
+            && secret_matches($secret,$self->retrieve_data('previous_secret_hash'))));
+}
+
+# Whether the Koha staff session behind a MAM sign-in is still open, and what that person may
+# do now. Read-only: it never extends the Koha session.
+sub session_status {
+    my ($self,$body,$client,$secret,$ip) = @_;
+    return (503,{error=>'temporarily_unavailable'}) unless $self->is_enabled && $self->_ready;
+    unless ($self->_rate('session:global',3000) && $self->_rate('session:'.$ip,600)) {
+        return (429,{error=>'rate_limited'});
+    }
+    unless ($self->_client_authenticated($client,$secret)) {
+        $self->_audit('session_check_failed','failed',{source_ip=>$ip},{reason=>'invalid_client'});
+        return (401,{error=>'invalid_client'});
+    }
+    unless (ref($body) eq 'HASH' && keys(%$body) == 1 && defined($body->{session_ref})
+        && !ref($body->{session_ref}) && $body->{session_ref} =~ /\A[0-9a-f]{64}\z/) {
+        return (400,{error=>'invalid_request'});
+    }
+    my $reference = $body->{session_ref};
+    my $t = $self->_table('grants');
+    my $grant = $self->_db->selectrow_hashref("SELECT *,UNIX_TIMESTAMP() AS now_epoch FROM $t WHERE grant_hash=?",
+        undef,sha256_hex($reference));
+    my $inactive = sub {
+        my ($reason) = @_;
+        $self->_db->do("DELETE FROM $t WHERE grant_hash=?",undef,sha256_hex($reference)) if $grant;
+        return (200,{active=>JSON::PP::false,reason=>$reason});
+    };
+    return $inactive->('unknown') unless $grant && $grant->{expires_at} > $grant->{now_epoch};
+    my $session_id = unseal_session($grant->{sealed_session},$reference);
+    return $inactive->('unknown') unless defined $session_id;
+    return $inactive->('signed_out') unless $self->_koha_session_open($session_id,$grant->{patron_id});
+    my $p = $self->_patron($grant->{patron_id});
+    my $caps = $p ? $self->_capabilities($p) : [];
+    return $inactive->('access_revoked') unless @$caps;
+    return (200,{active=>JSON::PP::true,capabilities=>$caps});
+}
+
+sub _koha_session_open {
+    my ($self,$session_id,$patron_id) = @_;
+    require Koha::Session;
+    my $session = Koha::Session->get_session({sessionID=>$session_id});
+    return 0 unless $session && !$session->is_empty && !$session->is_expired && ($session->id // '') eq $session_id;
+    my $timeout = C4::Auth->can('_timeout_syspref') ? C4::Auth::_timeout_syspref()
+        : (C4::Context->preference('timeout') || 600);
+    my $last = $session->param('lasttime');
+    my $open = ($session->param('number') // '') eq $patron_id
+        && ($session->param('interface') // '') eq 'intranet'
+        && defined($last) && $last =~ /\A[0-9]+\z/ && $last >= time() - $timeout;
+    # CGI::Session->load marks the session modified (access time) and writes it back when the object
+    # goes away; that write could undo a concurrent Koha request, so discard it.
+    $session->_unset_status(CGI::Session::STATUS_MODIFIED()) if $session->can('_unset_status');
+    return $open ? 1 : 0;
+}
+
 sub exchange {
     my ($self,$body,$client,$secret,$ip) = @_;
     my $ctx = {source_ip=>$ip,correlation_id=>random_hex()};
@@ -628,11 +722,7 @@ sub exchange {
     unless ($self->_rate('exchange:global',600) && $self->_rate('exchange:'.$ip,60)) {
         return (429,{error=>'rate_limited'});
     }
-    my ($now) = $self->_db->selectrow_array('SELECT UNIX_TIMESTAMP()');
-    my $authenticated = defined($client) && $client eq $self->retrieve_data('client_id')
-        && (secret_matches($secret,$self->retrieve_data('client_secret_hash'))
-        || (($self->retrieve_data('previous_secret_until') // 0) > $now
-            && secret_matches($secret,$self->retrieve_data('previous_secret_hash'))));
+    my $authenticated = $self->_client_authenticated($client,$secret);
     unless ($authenticated) {
         $self->_audit('sso_exchange_failed','failed',$ctx,{reason=>'invalid_client'});
         return (401,{error=>'invalid_client'});
@@ -659,6 +749,7 @@ sub exchange {
                     item_id=>defined($row->{item_id}) ? 0+$row->{item_id} : undef},
                 capabilities=>$caps,issued_at=>0+$row->{issued_at},expires_at=>0+$row->{expires_at},
                 correlation_id=>$row->{correlation_id},state=>$row->{browser_state},
+                (defined($row->{session_grant}) ? (session_ref=>$row->{session_grant}) : ()),
             };
         },
         sub {
@@ -740,6 +831,7 @@ sub maintenance {
         ['codes','expires_at < UNIX_TIMESTAMP()-?',86400],
         ['requests','expires_at < UNIX_TIMESTAMP()-?',86400],
         ['rates','window_id < FLOOR(UNIX_TIMESTAMP()/60)-?',60],
+        ['grants','expires_at < UNIX_TIMESTAMP()-?',0],
     ) {
         my ($name,$predicate,$value) = @$spec;
         my $t = $self->_table($name);

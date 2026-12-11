@@ -18,8 +18,13 @@ package Koha::Plugin::Com::Library::MediaManager::Controller;
 use Modern::Perl;
 use Mojo::Base 'Mojolicious::Controller';
 use Koha::Plugin::Com::Library::MediaManager;
-sub exchange {
-    my ($c) = @_;
+sub exchange { return _client_call($_[0],'exchange'); }
+
+# The MAM asks whether the Koha staff session behind one of its sign-ins is still open.
+sub session { return _client_call($_[0],'session_status'); }
+
+sub _client_call {
+    my ($c,$method) = @_;
     $c->res->headers->cache_control('no-store');
     $c->res->headers->header('Pragma'=>'no-cache');
     $c->res->headers->header('Referrer-Policy'=>'no-referrer');
@@ -31,7 +36,7 @@ sub exchange {
     return $c->render(status=>413,json=>{error=>'invalid_request'}) if length($c->req->body) > 1024;
     my ($status,$body);
     my $ok = eval {
-        ($status,$body) = $plugin->exchange($c->req->json,
+        ($status,$body) = $plugin->$method($c->req->json,
             $c->req->headers->header('X-Media-Client'),
             $c->req->headers->header('X-Media-Secret'),
             $c->tx->remote_address // '');

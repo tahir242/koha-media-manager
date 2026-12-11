@@ -1,6 +1,6 @@
 # Media Asset Management (MAM) for Koha — User Manual
 
-**Version 1.2.0** · For Koha 26.05 (minimum 22.11) · Author: Tahir Ali Channa
+**Version 1.2.1** · For Koha 26.05 (minimum 22.11) · Author: Tahir Ali Channa
 
 This manual is for **library staff and Koha administrators**: what the plugin does, how to install
 and configure it, and how cataloguers use it every day. Developers and integrators should read the
@@ -78,11 +78,12 @@ The solution has two parts:
   (`enable_plugins` in `koha-conf.xml`; on by default in Koha packages).
 - MariaDB/MySQL with InnoDB (the standard Koha database).
 - **HTTPS** on the staff interface for production use.
-- Perl modules already used by Koha: `Bytes::Random::Secure`, `IO::Socket::SSL`, `Digest::SHA`, `JSON::PP`.
+- Perl modules already used by Koha: `Bytes::Random::Secure`, `Mojo::UserAgent` (Mojolicious), `IO::Socket::SSL`,
+  `Digest::SHA`, `JSON::PP`.
   Check them on the Koha server:
 
   ```bash
-  perl -MBytes::Random::Secure -MIO::Socket::SSL -MDigest::SHA -MJSON::PP -e 'print "OK\n"'
+  perl -MBytes::Random::Secure -MMojo::UserAgent -MIO::Socket::SSL -MDigest::SHA -MJSON::PP -e 'print "OK\n"'
   ```
 
 **MAM application** ([koha-mam](https://github.com/tahir242/koha-mam/releases))
@@ -95,7 +96,7 @@ The solution has two parts:
 ## 4. Installation
 
 1. **Back up** the Koha database (at least the plugin tables and `plugin_data`).
-2. Download `koha-media-manager-v1.2.0.kpz` from the project's **GitHub Releases** page
+2. Download `koha-media-manager-v1.2.1.kpz` from the project's **GitHub Releases** page
    (or build it yourself — see the [Developer Guide](DEVELOPER_GUIDE.md#9-building-the-plugin-package)).
 3. In Koha: **Administration → Plugins → Manage plugins → Upload plugin**, choose the `.kpz` file.
 4. Enable the plugin if it is not already enabled.

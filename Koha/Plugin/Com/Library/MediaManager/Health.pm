@@ -20,6 +20,12 @@ use warnings;
 use Socket qw(AF_INET SOCK_STREAM getaddrinfo getnameinfo NI_NUMERICHOST);
 use JSON::PP qw(decode_json);
 
+# The connection test sends one unauthenticated GET to the MAM's discovery document. It only connects
+# to an address the administrator approved (health_ips): the hostname is resolved here, every address
+# must be approved, and the connection is pinned to that numeric address so a second lookup cannot send
+# it elsewhere (DNS rebinding). The URL keeps the hostname, so TLS still sends it (SNI) and the
+# certificate is verified against it. Koha's bundled Mojo::UserAgent does the HTTP and TLS.
+
 sub check {
     my ($class, $config) = @_;
     my @allowed = split /,/, ($config->{health_ips} // '');
@@ -33,45 +39,26 @@ sub check {
     my %allowed = map { $_=>1 } @allowed;
     my ($error,@addresses) = getaddrinfo($host,$port,{ family=>AF_INET, socktype=>SOCK_STREAM });
     return { reachable=>0,compatible=>0,message=>'DNS lookup failed.' } if $error || !@addresses;
-    my @ips;
     for my $address (@addresses) {
         my ($err,$ip) = getnameinfo($address->{addr}, NI_NUMERICHOST);
         return {reachable=>0,compatible=>0,message=>'DNS destination is not approved.'} if $err || !$allowed{$ip};
-        push @ips,$ip;
     }
     my $result;
     eval {
-        local $SIG{ALRM} = sub { die 'Timeout' };
-        alarm 8;
-        # Connect to the approved numeric address, never resolve again. Verify original hostname.
-        my $socket;
-        if ($plain) {
-            require IO::Socket::INET;
-            $socket = IO::Socket::INET->new(PeerAddr=>$ips[0], PeerPort=>$port, Proto=>'tcp', Timeout=>5)
-                or die 'Connection failed';
-        } else {
-            require IO::Socket::SSL;
-            $socket = IO::Socket::SSL->new(
-                PeerAddr=>$ips[0], PeerPort=>$port, Timeout=>5,
-                SSL_verify_mode=>1, SSL_hostname=>$host, SSL_verifycn_name=>$host,
-                SSL_verifycn_scheme=>'http',
-            ) or die 'TLS connection failed';
-        }
+        require Mojo::UserAgent;
+        my $ua = Mojo::UserAgent->new(
+            connect_timeout=>5, inactivity_timeout=>8, request_timeout=>8,
+            max_redirects=>0, max_response_size=>16384,
+        );
+        # Mojo merges socket_options after its own address, so this pins the TCP connection.
+        $ua->socket_options({ PeerAddrInfo=>[ $addresses[0] ] });
         my $authority = $host . ($port == ($plain ? 80 : 443) ? '' : ":$port");
-        print {$socket} "GET $base/.well-known/koha-media-manager HTTP/1.0\r\nHost: $authority\r\nAccept: application/json\r\nConnection: close\r\n\r\n" or die 'Write failed';
-        my $response = '';
-        while (length($response) < 16384) {
-            my $n = sysread($socket, my $chunk, 2048);
-            die 'Read failed' unless defined $n;
-            last unless $n;
-            $response .= $chunk;
-        }
-        close $socket;
-        alarm 0;
-        my ($headers,$body) = split /\r\n\r\n/,$response,2;
-        my ($status) = ($headers // '') =~ /\AHTTP\/1\.[01] ([0-9]{3}) /;
-        die 'Invalid response' unless $status;
-        my $json = eval { decode_json($body // '') };
+        my $tx = $ua->get("$scheme://$authority$base/.well-known/koha-media-manager" => { Accept=>'application/json' });
+        my $status = $tx->res->code;
+        die 'No response' unless $status;
+        # Belt and braces: the peer must be an approved address.
+        die 'Unapproved peer' if defined $tx->remote_address && !$allowed{$tx->remote_address};
+        my $json = eval { decode_json($tx->res->body // '') };
         my $compatible = $status == 200 && ref($json) eq 'HASH'
             && ($json->{protocol} // '') eq 'code-v2'
             && ($json->{audience} // '') eq 'media-manager';
@@ -79,7 +66,7 @@ sub check {
             message=>"HTTP $status; " . ($compatible ? 'protocol advertised.' : 'protocol not confirmed.') . ' Authenticated integration not verified.'
                 . ($plain ? ' WARNING: unencrypted test-only HTTP.' : '')};
         1;
-    } or do { alarm 0; $result = {reachable=>0,compatible=>0,message=>'Connection or TLS validation failed.'}; };
+    } or do { $result = {reachable=>0,compatible=>0,message=>'Connection or TLS validation failed.'}; };
     return $result;
 }
 1;

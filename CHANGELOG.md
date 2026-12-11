@@ -9,6 +9,20 @@ Companion application: [koha-mam](https://github.com/tahir242/koha-mam).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-11
+
+Fixes for the Koha plugin store; no change in behaviour for libraries.
+
+### Fixed
+
+- The Koha plugin store could not check the plugin: `minimum_version` was in Koha's internal number format
+  (`22.1100000`), which the store read as the non-existent Koha tag `v22.1100000`. It is now `22.11`. Koha
+  compares dotted versions part by part, so installation is unaffected.
+- The plugin metadata now declares its license (`GPL-3.0-or-later`), which the plugin store requires.
+- **Test connection** now uses Koha's `Mojo::UserAgent` instead of opening sockets with `IO::Socket`, which the
+  plugin store does not allow. It is still pinned to the approved address and still verifies the certificate
+  against the hostname.
+
 ## [1.2.0] - 2026-12-11
 
 First stable release. Works with MAM 1.2.0 (needed for Koha session checks); older MAMs still sign in.

@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Discussions
+    url: https://github.com/tahir242/koha-media-manager/discussions
+    about: Ask questions and discuss ideas.
   - name: Developer guide
     url: https://github.com/tahir242/koha-media-manager/blob/main/docs/DEVELOPER_GUIDE.md
     about: Read the developer guide for setup, architecture and testing.
@@ -7,5 +10,5 @@ contact_links:
     url: https://github.com/tahir242/koha-media-manager/blob/main/CONTRIBUTING.md
     about: Read the contributing guide before opening a pull request.
   - name: Security policy
-    url: https://github.com/tahir242/koha-media-manager/security/policy
+    url: https://github.com/tahir242/koha-media-manager/blob/main/SECURITY.md
     about: Report a security vulnerability privately instead of opening an issue.

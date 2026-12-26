@@ -40,19 +40,19 @@ body:
     validations:
       required: true
   - type: input
-    id: mam-plugin-version
+    id: plugin-version
     attributes:
-      label: MAM plugin version
-      description: The koha-media-manager plugin version, as shown on the plugins page.
+      label: Plugin version
+      description: The koha-media-manager version shown in Koha's plugin list.
     validations:
       required: true
   - type: input
-    id: mam-daemon-version
+    id: mam-version
     attributes:
-      label: MAM daemon version
-      description: The mam-daemon version, if you know it. Leave blank if you do not.
+      label: MAM application version
+      description: The koha-mam version.
     validations:
-      required: false
+      required: true
   - type: input
     id: operating-system
     attributes:

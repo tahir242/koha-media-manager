@@ -16,19 +16,19 @@ body:
     validations:
       required: true
   - type: input
-    id: mam-plugin-version
+    id: plugin-version
     attributes:
-      label: MAM plugin version
-      description: The koha-media-manager plugin version, as shown on the plugins page.
+      label: Plugin version
+      description: The koha-media-manager version shown in Koha's plugin list.
     validations:
       required: true
   - type: input
-    id: mam-daemon-version
+    id: mam-version
     attributes:
-      label: MAM daemon version
-      description: The mam-daemon version, if you know it. Leave blank if you do not.
+      label: MAM application version
+      description: The koha-mam version.
     validations:
-      required: false
+      required: true
   - type: dropdown
     id: install-method
     attributes:
@@ -75,17 +75,17 @@ body:
       label: Staging checklist (DEVELOPER_GUIDE section 10)
       description: Tick each item that passed.
       options:
-      - label: "MAM plugin installs, upgrades, and enables without errors"
-      - label: "MAM daemon starts, and its systemd service stays up"
-      - label: "Staff pages load with no JavaScript console errors"
-      - label: "Sign-in works, including any single sign-on you use"
-      - label: "Media upload works"
-      - label: "Media playback works"
-      - label: "The settings page loads, and settings save and reload correctly"
-      - label: "OPAC detail page shows cover, gallery, and trailer correctly"
-      - label: "OPAC search results show cover thumbnails"
-      - label: "Cover upload works, and the image appears immediately"
-      - label: "Plugin disables and uninstalls cleanly without leaving the OPAC broken"
+      - label: "Upload and enable; the REST route answers 401 (not 404) after restarting workers"
+      - label: "Install and repeated upgrade keep settings and audit rows"
+      - label: "Configuration rejects missing or wrong CSRF and never shows stored secrets"
+      - label: "Record toolbar shows one button; item Actions menus show one entry; unauthorised staff and deleted records or items get nothing"
+      - label: "Full browser round trip for a record and for an item, including both state checks"
+      - label: "HTTPS, proxy, headers and log redaction"
+      - label: "Multiple workers; revoke permissions, lock the patron, delete the record or item mid-flow"
+      - label: "Secret rotation during an in-flight sign-in"
+      - label: "Connection test with DNS changes, private destinations, TLS errors and redirects"
+      - label: "Audit pages, filters, UTC timestamps and retention"
+      - label: "Maintenance, then uninstall: logs kept, pending sign-ins invalidated"
   - type: textarea
     id: notes
     attributes:

@@ -20,3 +20,9 @@ A useful report includes a description of the vulnerability and its impact, the 
 ## What to expect
 
 The maintainer will acknowledge your report, investigate, and work on a fix. Please allow a reasonable opportunity to release a fix before disclosing the issue publicly. Reporters who act in good faith will be credited unless they prefer to remain anonymous.
+
+## Scope
+
+This policy covers the koha-media-manager plugin code in this repository. Areas of particular interest include the sign-in hand-off, CSRF protection, the plugin configuration, and the REST endpoints the plugin exposes.
+
+Vulnerabilities in Koha itself, in third party dependencies, or in a particular library's server configuration are out of scope here and should be reported to the relevant project or administrator. If you are not sure whether something is in scope, report it privately and we will help route it.

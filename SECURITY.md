@@ -4,13 +4,18 @@
 
 Security fixes are applied to the latest release of koha-media-manager and to the `main` branch. Older releases do not receive security updates, so please upgrade before reporting an issue that may already be fixed.
 
+| Version | Supported |
+| --- | --- |
+| Latest release (currently 1.2.x) | Yes |
+| Older releases | No |
+
 ## Reporting a vulnerability
 
 Please do not report security vulnerabilities through public GitHub issues.
 
-Instead, report them privately to the maintainer, [@tahir242](https://github.com/tahir242). If GitHub private vulnerability reporting is enabled for this repository, use the "Report a vulnerability" option under the Security tab, as that keeps the report private until a fix is ready.
+GitHub private vulnerability reporting is not enabled for this repository yet. The maintainer should enable it under Settings, then Code security, so that reports can be made privately through the Security tab. Until then, please contact the maintainer, [@tahir242](https://github.com/tahir242), privately through the contact details on their GitHub profile. If private vulnerability reporting is enabled, use the "Report a vulnerability" option under the Security tab instead, as that keeps the report private until a fix is ready.
 
-A useful report includes a description of the vulnerability and its impact, the plugin and Koha versions affected, and steps to reproduce it. Please remove real credentials, tokens, and other secrets from anything you share.
+A useful report includes a description of the vulnerability and its impact, the plugin and Koha versions affected, and steps to reproduce it. Please remove real credentials, tokens and other secrets from anything you share.
 
 ## What to expect
 

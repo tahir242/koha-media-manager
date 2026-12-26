@@ -124,3 +124,7 @@ use, adapt and share it; changed versions you distribute must stay under the GPL
 [MAM application](https://github.com/tahir242/koha-mam) is MIT-licensed.
 
 © 2026 Tahir Ali Channa
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. To report a security vulnerability privately, see [SECURITY.md](SECURITY.md).

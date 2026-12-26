@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for checking koha-media-manager on your platform. Please remove credentials, tokens and other secrets from anything you paste.
+        Thanks for checking koha-media-manager on your platform. Please remove patron data, credentials, tokens and other secrets from anything you paste.
 
         Work through the staging checklist in section 10 of [docs/DEVELOPER_GUIDE.md](https://github.com/tahir242/koha-media-manager/blob/main/docs/DEVELOPER_GUIDE.md#10-testing) and tick each item that passed. Leave an item unticked if it failed or you did not test it, and explain in the notes.
   - type: input
@@ -16,15 +16,46 @@ body:
     validations:
       required: true
   - type: input
-    id: plugin-version
+    id: mam-version
     attributes:
-      label: koha-media-manager version
+      label: MAM version
+      description: The koha-media-manager (MAM) version.
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Koha install method
+      options:
+        - Packages
+        - Source or tarball
+        - Docker or koha-testing-docker
+        - Other
     validations:
       required: true
   - type: input
     id: operating-system
     attributes:
-      label: Operating system
+      label: Operating system and version
+    validations:
+      required: true
+  - type: input
+    id: perl-version
+    attributes:
+      label: Perl version
+    validations:
+      required: true
+  - type: dropdown
+    id: https-proxy
+    attributes:
+      label: HTTPS and reverse proxy
+      description: How Koha is served.
+      options:
+        - HTTPS behind a reverse proxy
+        - HTTPS without a reverse proxy
+        - HTTP behind a reverse proxy
+        - HTTP without a reverse proxy
+        - Other
     validations:
       required: true
   - type: input
@@ -52,4 +83,4 @@ body:
     id: notes
     attributes:
       label: Notes
-      description: For any item you did not tick, say whether it failed or was not tested, and add anything else worth knowing. Remove credentials and other secrets from log output.
+      description: For any item you did not tick, say whether it failed or was not tested, and add anything else worth knowing. Remove patron data, credentials and other secrets from log output.

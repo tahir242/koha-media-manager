@@ -18,7 +18,7 @@ prove -r t/
 
 The tests do not need a Koha instance: they run against the mock in `t/lib/MockKoha.pm`. Only `t/integration/concurrency.t` needs a database, and it skips when none is configured. If a test cannot run in your environment, say so in your pull request and explain what you checked instead.
 
-Before a release, and for changes that affect the OPAC or the plugin pages, work through the staging checklist in section 10 of the developer guide on a staging Koha instance. You can report the results with the platform report issue form.
+Before a release, and for changes that affect the staff pages, the sign-in flow, or the plugin pages, work through the staging checklist in section 10 of the developer guide on a staging Koha instance. You can report the results with the platform report issue form.
 
 If you fix a bug, add a test that covers it where practical.
 
@@ -41,6 +41,6 @@ User facing strings in templates should use the translation functions, `t()` in 
 
 ## Reporting issues
 
-Use the issue forms. Include your Koha version, MAM version, operating system and the steps to reproduce the problem. Please remove patron data, tokens, passwords or other secrets from logs before sharing them.
+Use the issue forms. Include your Koha version, MAM plugin version, MAM daemon version (if you know it), operating system and the steps to reproduce the problem. Please remove patron data, tokens, passwords or other secrets from logs before sharing them.
 
 For security vulnerabilities, see [SECURITY.md](SECURITY.md) instead of opening a public issue.

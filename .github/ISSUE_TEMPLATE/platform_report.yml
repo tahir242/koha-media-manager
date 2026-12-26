@@ -16,12 +16,19 @@ body:
     validations:
       required: true
   - type: input
-    id: mam-version
+    id: mam-plugin-version
     attributes:
-      label: MAM version
-      description: The koha-media-manager (MAM) version.
+      label: MAM plugin version
+      description: The koha-media-manager plugin version, as shown on the plugins page.
     validations:
       required: true
+  - type: input
+    id: mam-daemon-version
+    attributes:
+      label: MAM daemon version
+      description: The mam-daemon version, if you know it. Leave blank if you do not.
+    validations:
+      required: false
   - type: dropdown
     id: install-method
     attributes:
@@ -68,17 +75,17 @@ body:
       label: Staging checklist (DEVELOPER_GUIDE section 10)
       description: Tick each item that passed.
       options:
-        - label: "Plugin uploads (KPZ), installs, and enables without errors"
-        - label: "Plugin settings page loads; all settings save and reload correctly"
-        - label: "Bibliographic record page shows cover correctly"
-        - label: "OPAC detail page shows cover, gallery, and trailer correctly"
-        - label: "OPAC search results show cover thumbnails"
-        - label: "Cover upload works and the image appears immediately"
-        - label: "Gallery upload of multiple images works; ordering is preserved"
-        - label: "Trailer embeds and plays for a record with a known YouTube trailer"
-        - label: "ISBN lookup returns correct data for a well-known book"
-        - label: "No JavaScript console errors on OPAC pages"
-        - label: "Plugin disables and uninstalls cleanly without leaving the OPAC broken"
+      - label: "MAM plugin installs, upgrades, and enables without errors"
+      - label: "MAM daemon starts, and its systemd service stays up"
+      - label: "Staff pages load with no JavaScript console errors"
+      - label: "Sign-in works, including any single sign-on you use"
+      - label: "Media upload works"
+      - label: "Media playback works"
+      - label: "The settings page loads, and settings save and reload correctly"
+      - label: "OPAC detail page shows cover, gallery, and trailer correctly"
+      - label: "OPAC search results show cover thumbnails"
+      - label: "Cover upload works, and the image appears immediately"
+      - label: "Plugin disables and uninstalls cleanly without leaving the OPAC broken"
   - type: textarea
     id: notes
     attributes:

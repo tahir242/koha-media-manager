@@ -1,0 +1,55 @@
+name: Platform report
+description: Report the results of checking koha-media-manager on a platform.
+title: "[Platform]: "
+labels: ["platform-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for checking koha-media-manager on your platform. Please remove credentials, tokens and other secrets from anything you paste.
+
+        Work through the staging checklist in section 10 of [docs/DEVELOPER_GUIDE.md](https://github.com/tahir242/koha-media-manager/blob/main/docs/DEVELOPER_GUIDE.md#10-testing) and tick each item that passed. Leave an item unticked if it failed or you did not test it, and explain in the notes.
+  - type: input
+    id: koha-version
+    attributes:
+      label: Koha version
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: koha-media-manager version
+    validations:
+      required: true
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating system
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser (if relevant)
+  - type: checkboxes
+    id: staging-checklist
+    attributes:
+      label: Staging checklist (DEVELOPER_GUIDE section 10)
+      description: Tick each item that passed.
+      options:
+        - label: "Plugin uploads (KPZ), installs, and enables without errors"
+        - label: "Plugin settings page loads; all settings save and reload correctly"
+        - label: "Bibliographic record page shows cover correctly"
+        - label: "OPAC detail page shows cover, gallery, and trailer correctly"
+        - label: "OPAC search results show cover thumbnails"
+        - label: "Cover upload works and the image appears immediately"
+        - label: "Gallery upload of multiple images works; ordering is preserved"
+        - label: "Trailer embeds and plays for a record with a known YouTube trailer"
+        - label: "ISBN lookup returns correct data for a well-known book"
+        - label: "No JavaScript console errors on OPAC pages"
+        - label: "Plugin disables and uninstalls cleanly without leaving the OPAC broken"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: For any item you did not tick, say whether it failed or was not tested, and add anything else worth knowing. Remove credentials and other secrets from log output.

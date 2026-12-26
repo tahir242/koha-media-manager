@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting this. Please remove credentials, tokens and other secrets from anything you paste.
+        Thanks for reporting this. Please remove patron data, credentials, tokens and other secrets from anything you paste.
 
         If this is a security vulnerability, do not report it here. See SECURITY.md for how to report it privately.
   - type: textarea
@@ -40,9 +40,10 @@ body:
     validations:
       required: true
   - type: input
-    id: plugin-version
+    id: mam-version
     attributes:
-      label: koha-media-manager version
+      label: MAM version
+      description: The koha-media-manager (MAM) version.
     validations:
       required: true
   - type: input
@@ -56,7 +57,12 @@ body:
     attributes:
       label: Browser (if relevant)
   - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: "Paste the relevant lines from Koha's `plack-error.log` and `intranet-error.log` around the time of the problem. Remove patron data, credentials, tokens and other secrets first."
+  - type: textarea
     id: context
     attributes:
       label: Additional context
-      description: Anything else that may help, such as relevant log output with credentials and other secrets removed.
+      description: Anything else that may help. Remove patron data and secrets from anything you share.

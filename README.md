@@ -30,7 +30,7 @@ viewing, and once approved it appears in the staff interface and the OPAC.
 > **[MAM application (koha-mam)](https://github.com/tahir242/koha-mam)**, where media is uploaded, processed,
 > reviewed, published and viewed. Install both.
 
-## Why libraries choose it
+## Why libraries choose it for media
 
 - **One click from the catalogue** — an **Attach Media** button on every record and an **Attach Media**
   entry for every item (in its **Actions** menu, or next to its **Edit** button).

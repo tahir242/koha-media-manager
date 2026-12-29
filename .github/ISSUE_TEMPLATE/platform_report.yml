@@ -1,0 +1,93 @@
+name: Platform report
+description: Report the results of checking koha-media-manager on a platform.
+title: "[Platform]: "
+labels: ["platform-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for checking koha-media-manager on your platform. Please remove patron data, credentials, tokens and other secrets from anything you paste.
+
+        Work through the staging checklist in section 10 of [docs/DEVELOPER_GUIDE.md](https://github.com/tahir242/koha-media-manager/blob/main/docs/DEVELOPER_GUIDE.md#10-testing) and tick each item that passed. Leave an item unticked if it failed or you did not test it, and explain in the notes.
+  - type: input
+    id: koha-version
+    attributes:
+      label: Koha version
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      description: The koha-media-manager version shown in Koha's plugin list.
+    validations:
+      required: true
+  - type: input
+    id: mam-version
+    attributes:
+      label: MAM application version
+      description: The koha-mam version.
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Koha install method
+      options:
+        - Packages
+        - Source or tarball
+        - Docker or koha-testing-docker
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: operating-system
+    attributes:
+      label: Operating system and version
+    validations:
+      required: true
+  - type: input
+    id: perl-version
+    attributes:
+      label: Perl version
+    validations:
+      required: true
+  - type: dropdown
+    id: https-proxy
+    attributes:
+      label: HTTPS and reverse proxy
+      description: How Koha is served.
+      options:
+        - HTTPS behind a reverse proxy
+        - HTTPS without a reverse proxy
+        - HTTP behind a reverse proxy
+        - HTTP without a reverse proxy
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser (if relevant)
+  - type: checkboxes
+    id: staging-checklist
+    attributes:
+      label: Staging checklist (DEVELOPER_GUIDE section 10)
+      description: Tick each item that passed.
+      options:
+      - label: "Upload and enable; the REST route answers 401 (not 404) after restarting workers"
+      - label: "Install and repeated upgrade keep settings and audit rows"
+      - label: "Configuration rejects missing or wrong CSRF and never shows stored secrets"
+      - label: "Record toolbar shows one button; item Actions menus show one entry; unauthorised staff and deleted records or items get nothing"
+      - label: "Full browser round trip for a record and for an item, including both state checks"
+      - label: "HTTPS, proxy, headers and log redaction"
+      - label: "Multiple workers; revoke permissions, lock the patron, delete the record or item mid-flow"
+      - label: "Secret rotation during an in-flight sign-in"
+      - label: "Connection test with DNS changes, private destinations, TLS errors and redirects"
+      - label: "Audit pages, filters, UTC timestamps and retention"
+      - label: "Maintenance, then uninstall: logs kept, pending sign-ins invalidated"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: For any item you did not tick, say whether it failed or was not tested, and add anything else worth knowing. Remove patron data, credentials and other secrets from log output.
